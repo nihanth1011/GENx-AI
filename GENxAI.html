@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Dream Space</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;cursor:none}
+canvas#ptc{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0}
+.vignette{position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.85) 100%);pointer-events:none;z-index:1;transition:all 1s ease}
+.noise{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9998;opacity:.04}
+.cring{position:fixed;width:22px;height:22px;border:1px solid rgba(255,255,255,.4);border-radius:50%;pointer-events:none;z-index:10000;transition:width .25s,height .25s,border-color .3s,opacity .3s;transform:translate(-50%,-50%);mix-blend-mode:difference}
+.cring.h{width:44px;height:44px;border-color:rgba(255,255,255,.7)}
+.cdot{position:fixed;width:4px;height:4px;background:rgba(255,255,255,.8);border-radius:50%;pointer-events:none;z-index:10001;transform:translate(-50%,-50%);transition:opacity .3s}
+.screen{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .9s ease,transform .9s ease,filter .9s ease}
+.screen.hidden{opacity:0;pointer-events:none;transform:scale(1.04);filter:blur(12px)}
+.hero-t{font-size:clamp(1.8rem,5vw,3.5rem);font-weight:100;letter-spacing:clamp(.4rem,2vw,1.5rem);text-transform:uppercase;animation:breathe 4s ease-in-out infinite}
+.hero-s{font-size:clamp(.65rem,1.2vw,.9rem);letter-spacing:.5rem;opacity:.4;margin-top:.8rem;font-weight:200}
+.hero-b{margin-top:2.5rem;padding:.75rem 2.5rem;background:0 0;border:1px solid rgba(255,255,255,.2);color:#fff;font-size:.8rem;letter-spacing:.3rem;cursor:none;transition:all .5s;border-radius:50px;font-weight:200;text-transform:uppercase}
+.hero-b:hover{border-color:rgba(255,255,255,.7);box-shadow:0 0 40px rgba(255,255,255,.15);letter-spacing:.4rem}
+@keyframes breathe{0%,100%{text-shadow:0 0 20px rgba(255,255,255,.08)}50%{text-shadow:0 0 50px rgba(255,255,255,.25)}}
+.mood-t{font-size:clamp(.9rem,1.5vw,1.3rem);font-weight:100;letter-spacing:.8rem;margin-bottom:2.5rem;opacity:.5;text-transform:uppercase}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;max-width:750px;width:88%;padding:0 1rem}
+.mcard{position:relative;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:2rem 1.5rem;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);cursor:none;transition:all .5s cubic-bezier(.23,1,.32,1);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:120px}
+.mcard:hover{border-color:rgba(255,255,255,.35);transform:translateY(-6px) scale(1.03);box-shadow:0 0 50px rgba(255,255,255,.08)}
+.mcard:active{transform:translateY(-2px) scale(.98)}
+.mcard .me{font-size:1.8rem;margin-bottom:.5rem;transition:transform .3s}
+.mcard:hover .me{transform:scale(1.2)}
+.mcard .ml{font-size:.7rem;font-weight:200;letter-spacing:.25rem;text-transform:uppercase;opacity:.7}
+.mcard .mglow{position:absolute;width:180px;height:180px;background:radial-gradient(circle,rgba(255,255,255,.08),transparent 70%);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .4s}
+.mcard:hover .mglow{opacity:1}
+.mcard:nth-child(4){grid-column:1/2}.mcard:nth-child(5){grid-column:2/4}
+#mainScreen{overflow-y:auto;justify-content:flex-start;padding:4.5rem 1.5rem 6rem;align-items:stretch}
+#mainScreen::-webkit-scrollbar{width:2px}#mainScreen::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:10px}
+.mhdr{text-align:center;margin-bottom:2rem;flex-shrink:0}
+.mhdr h2{font-weight:100;letter-spacing:.5rem;font-size:clamp(1rem,2vw,1.4rem);text-transform:uppercase;opacity:.6}
+.masonry{column-count:3;column-gap:1.2rem;max-width:1100px;margin:0 auto;width:100%}
+.dcard{break-inside:avoid;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:1.3rem;margin-bottom:1.2rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:all .5s cubic-bezier(.23,1,.32,1);cursor:none;position:relative;overflow:hidden}
+.dcard:hover{border-color:rgba(255,255,255,.25);transform:translateY(-4px) scale(1.02);box-shadow:0 0 35px rgba(255,255,255,.06)}
+.dcard .ct{font-size:.55rem;letter-spacing:.2rem;text-transform:uppercase;opacity:.35;margin-bottom:.6rem;font-weight:300}
+.dcard .cc{font-size:.85rem;font-weight:200;line-height:1.8;opacity:.75}
+.dcard .ce{font-size:1.6rem;margin-bottom:.6rem}
+.fnav{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);z-index:100;display:flex;gap:.4rem;padding:.45rem .8rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:50px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:all .5s,opacity .5s}
+.fnav.hide{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(20px)}
+.fnav button{background:0 0;border:1px solid rgba(255,255,255,.1);color:#fff;padding:.35rem .75rem;border-radius:50px;font-size:.6rem;letter-spacing:.1rem;cursor:none;transition:all .3s;white-space:nowrap}
+.fnav button:hover,.fnav button.act{border-color:rgba(255,255,255,.45);box-shadow:0 0 18px rgba(255,255,255,.1)}
+.bbtn{position:fixed;top:1.2rem;left:1.2rem;z-index:100;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);color:#fff;padding:.35rem .9rem;border-radius:50px;font-size:.65rem;letter-spacing:.1rem;cursor:none;transition:all .4s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none}
+.bbtn.show{opacity:1;pointer-events:all}.bbtn:hover{border-color:rgba(255,255,255,.4)}
+.gxtrig{position:fixed;top:1.2rem;right:1.2rem;z-index:200;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;cursor:none;transition:all .5s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:bbtn 3s ease-in-out infinite;opacity:0;pointer-events:none}
+.gxtrig.show{opacity:1;pointer-events:all}
+.gxtrig:hover{border-color:rgba(255,255,255,.55);box-shadow:0 0 35px rgba(255,255,255,.18);transform:scale(1.1)}
+.gxtrig span{font-size:.6rem;font-weight:300;letter-spacing:.08rem;opacity:.8}
+@keyframes bbtn{0%,100%{box-shadow:0 0 8px rgba(255,255,255,.04)}50%{box-shadow:0 0 22px rgba(255,255,255,.12)}}
+.gxov{position:fixed;top:0;left:0;width:100%;height:100%;z-index:500;pointer-events:none}
+.gxov.on{pointer-events:all}
+.gxdim{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0);transition:background .9s ease;pointer-events:none}
+.gxov.on .gxdim{background:rgba(0,0,0,.45);pointer-events:all}
+.gxcon{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;z-index:1;transform:translateY(15px);opacity:0;filter:blur(12px);transition:all .8s cubic-bezier(.23,1,.32,1) .15s;pointer-events:none}
+.gxov.on .gxcon{transform:translateY(0);opacity:1;filter:blur(0);pointer-events:all}
+.gxl{width:260px;height:100%;padding:1.2rem;background:rgba(255,255,255,.02);border-right:1px solid rgba(255,255,255,.06);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);display:flex;flex-direction:column;flex-shrink:0}
+.gxlogo{font-size:1.1rem;font-weight:100;letter-spacing:.6rem;margin-bottom:1.2rem;text-align:center;animation:breathe 4s ease-in-out infinite;padding-top:.5rem}
+.gxnew{width:100%;padding:.55rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#fff;font-size:.68rem;letter-spacing:.15rem;cursor:none;transition:all .3s;margin-bottom:.8rem;font-weight:200}
+.gxnew:hover{border-color:rgba(255,255,255,.35);box-shadow:0 0 18px rgba(255,255,255,.08)}
+.gxcl{flex:1;overflow-y:auto;margin:0 -.3rem;padding:0 .3rem}
+.gxcl::-webkit-scrollbar{width:2px}.gxcl::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15)}
+.gxci{padding:.6rem .7rem;border-radius:8px;margin-bottom:.25rem;cursor:none;transition:all .35s;opacity:.5;display:flex;align-items:center;gap:.4rem}
+.gxci:hover{background:rgba(255,255,255,.04);opacity:.85}
+.gxci.act{background:rgba(255,255,255,.06);opacity:1;box-shadow:0 0 12px rgba(255,255,255,.04)}
+.gxci .cit{font-size:.7rem;font-weight:200;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.gxci .cdel{opacity:0;transition:all .3s;font-size:.65rem;padding:.15rem .35rem;border-radius:4px;cursor:none;background:0 0;border:none;color:rgba(255,255,255,.35);flex-shrink:0;white-space:nowrap}
+.gxci:hover .cdel{opacity:1}.gxci .cdel:hover{color:rgba(255,255,255,.8)}
+.gxci.removing{opacity:0;transform:translateX(-20px);transition:all .35s ease}
+.gxm{flex:1;display:flex;flex-direction:column;padding:1.2rem;position:relative;min-width:0}
+.gxclose{position:absolute;top:.8rem;right:.8rem;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);color:#fff;width:32px;height:32px;border-radius:50%;cursor:none;transition:all .3s;font-size:.75rem;display:flex;align-items:center;justify-content:center;z-index:2}
+.gxclose:hover{border-color:rgba(255,255,255,.45);box-shadow:0 0 18px rgba(255,255,255,.1)}
+.gxmsgs{flex:1;overflow-y:auto;padding:.5rem 0;display:flex;flex-direction:column;gap:.8rem}
+.gxmsgs::-webkit-scrollbar{width:2px}.gxmsgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15)}
+.gxintro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.8}
+.gxintro h2{font-weight:100;letter-spacing:.8rem;font-size:clamp(1.2rem,2.5vw,1.8rem);animation:breathe 4s ease-in-out infinite}
+.gxintro p{font-weight:200;letter-spacing:.3rem;opacity:.35;margin-top:.4rem;font-size:.8rem}
+.msg{max-width:78%;padding:.9rem 1.1rem;border-radius:12px;animation:msgIn .6s cubic-bezier(.23,1,.32,1) forwards;opacity:0}
+@keyframes msgIn{from{opacity:0;transform:translateY(12px);filter:blur(6px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+.msg-u{align-self:flex-end;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.msg-a{align-self:flex-start;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);box-shadow:0 0 12px rgba(255,255,255,.02)}
+.msg .ms{font-size:.55rem;letter-spacing:.15rem;opacity:.35;margin-bottom:.3rem;text-transform:uppercase;font-weight:300}
+.msg .mt{font-size:.82rem;font-weight:200;line-height:1.75;opacity:.85}
+.thinking{align-self:flex-start;padding:.8rem;font-size:.7rem;letter-spacing:.2rem;opacity:.4;animation:pulse 2s ease-in-out infinite;font-weight:200}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:.65}}
+.gxia{display:flex;gap:.45rem;align-items:center;padding:.8rem 1rem;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.08);border-radius:14px;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);transition:all .4s;flex-shrink:0;margin-top:.5rem}
+.gxia:focus-within{border-color:rgba(255,255,255,.25);box-shadow:0 0 30px rgba(255,255,255,.06)}
+.gxia input{flex:1;background:0 0;border:none;color:#fff;font-size:.82rem;font-weight:200;outline:none;letter-spacing:.03rem;min-width:0}
+.gxia input::placeholder{color:rgba(255,255,255,.2)}
+.gxsend{background:0 0;border:1px solid rgba(255,255,255,.15);color:#fff;width:33px;height:33px;border-radius:50%;cursor:none;transition:all .3s;display:flex;align-items:center;justify-content:center;font-size:.75rem;flex-shrink:0}
+.gxsend:hover{border-color:rgba(255,255,255,.45);box-shadow:0 0 18px rgba(255,255,255,.12)}
+.msel{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#fff;font-size:.6rem;padding:.25rem .4rem;border-radius:8px;cursor:none;outline:none;transition:all .3s;flex-shrink:0;font-weight:200}
+.msel option{background:#111;color:#fff}
+.msel:hover{border-color:rgba(255,255,255,.25)}
+.scene-blur #ptc{transition:filter 1s ease}.scene-blur .vignette{transition:all 1s ease}
+@media(max-width:768px){
+.mgrid{grid-template-columns:repeat(2,1fr);gap:.8rem}
+.mcard:nth-child(5){grid-column:auto}
+.masonry{column-count:1}
+.gxl{display:none}
+.fnav{flex-wrap:wrap;justify-content:center;gap:.3rem}
+.fnav button{font-size:.5rem;padding:.25rem .5rem}
+.msg{max-width:92%}
+}
+@media(max-width:480px){
+.mgrid{grid-template-columns:1fr 1fr;gap:.6rem}
+.mcard{min-height:90px;padding:1.2rem .8rem}
+}
+</style>
+</head>
+<body>
+<canvas id="ptc"></canvas>
+<svg class="noise"><filter id="nf"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="4" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#nf)"/></svg>
+<div class="vignette" id="vig"></div>
+<div class="cring" id="cr"></div>
+<div class="cdot" id="cd"></div>
+
+<div id="heroScreen" class="screen">
+<h1 class="hero-t">Enter Your Mind</h1>
+<p class="hero-s">a digital dream space</p>
+<button class="hero-b" id="heroBtn">Explore</button>
+</div>
+
+<div id="moodScreen" class="screen hidden">
+<h2 class="mood-t">Choose Your State</h2>
+<div class="mgrid" id="mgrid"></div>
+</div>
+
+<div id="mainScreen" class="screen hidden">
+<div class="mhdr"><h2 id="moodLabel"></h2></div>
+<div class="masonry" id="masonry"></div>
+</div>
+
+<button class="bbtn" id="backBtn">← Back</button>
+<button class="gxtrig" id="gxBtn"><span>Gx</span></button>
+<div class="fnav hide" id="fnav"></div>
+
+<div class="gxov" id="gxov">
+<div class="gxdim" id="gxdim"></div>
+<div class="gxcon">
+<div class="gxl">
+<div class="gxlogo">GENx</div>
+<button class="gxnew" id="gxnew">+ New Chat</button>
+<div class="gxcl" id="gxcl"></div>
+</div>
+<div class="gxm">
+<button class="gxclose" id="gxclose">×</button>
+<div class="gxmsgs" id="gxmsgs">
+<div class="gxintro" id="gxintro"><h2>GENx is here.</h2><p>Talk to your mind.</p></div>
+</div>
+<div class="gxia">
+<select class="msel" id="aiMode"><option value="balanced">GENx</option><option value="creative">Creative</option><option value="factual">Factual</option><option value="technical">Technical</option></select>
+<input type="text" id="gxin" placeholder="Speak your thought...">
+<button class="gxsend" id="gxsend">→</button>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+// ─── STATE ───
+let mood = null, scr = 'hero', gxOpen = false;
+let chats = [], activeChat = null, typing = false;
+let mx = 0, my = 0, cx = 0, cy = 0;
+let particles = [], pSpeed = 1, pTarget = 1;
+let W, H, ctx;
+
+// ─── MOOD DATA ───
+const moods = [
+  { id:'calm', emoji:'🌊', label:'Calm' },
+  { id:'lonely', emoji:'🌑', label:'Lonely' },
+  { id:'focus', emoji:'🎯', label:'Focus' },
+  { id:'love', emoji:'✨', label:'Love' },
+  { id:'chaos', emoji:'⚡', label:'Chaos' }
+];
+
+const moodContent = {
+  calm: [
+    {t:'quote',e:'🌊',c:'"Be water, my friend." — Bruce Lee'},
+    {t:'thought',e:'🍃',c:'The quieter you become, the more you can hear.'},
+    {t:'feeling',e:'🌙',c:'There is a silence that speaks louder than anything.'},
+    {t:'quote',e:'☁️',c:'"Almost everything will work again if you unplug it for a few minutes, including you."'},
+    {t:'thought',e:'🫧',c:'Let go. Not everything needs your reaction.'},
+    {t:'abstract',e:'🪷',c:'Imagine your thoughts as clouds. Watch them drift.'},
+    {t:'quote',e:'🌿',c:'"In the midst of movement and chaos, keep stillness inside of you."'},
+    {t:'feeling',e:'💧',c:'Breathe in slowly. Hold. Release. Repeat.'},
+    {t:'thought',e:'🕊️',c:'Peace is not the absence of noise, but the presence of stillness within.'},
+    {t:'abstract',e:'🌫️',c:'What if doing nothing was the most productive thing you could do right now?'},
+    {t:'quote',e:'🧘',c:'"Surrender to what is. Let go of what was. Have faith in what will be."'},
+    {t:'feeling',e:'🌅',c:'The world is still turning. You are allowed to rest.'}
+  ],
+  lonely: [
+    {t:'thought',e:'🌑',c:'Sometimes the loudest cry is silence.'},
+    {t:'quote',e:'🖤',c:'"The eternal quest of the human being is to shatter loneliness."'},
+    {t:'feeling',e:'🌧️',c:'It is okay to sit with the emptiness. It will pass.'},
+    {t:'thought',e:'🕳️',c:'You are not alone in feeling alone.'},
+    {t:'abstract',e:'🪞',c:'Loneliness is the echo of an unheard voice.'},
+    {t:'quote',e:'🌘',c:'"We are all alone, born alone, die alone."'},
+    {t:'feeling',e:'🥀',c:'The ache you feel is proof you are still reaching for something.'},
+    {t:'thought',e:'🫥',c:'There is a strange beauty in solitude, if you let it speak.'},
+    {t:'quote',e:'🌒',c:'"Loneliness adds beauty to life. It puts a special burn on sunsets."'},
+    {t:'abstract',e:'💭',c:'What if this silence is preparing you for something louder?'},
+    {t:'feeling',e:'🌃',c:'The city hums outside. Inside, you are the only sound.'},
+    {t:'thought',e:'🕯️',c:'Even the moon is alone, and it still lights up the night.'}
+  ],
+  focus: [
+    {t:'thought',e:'🎯',c:'Clarity comes from action, not thought.'},
+    {t:'quote',e:'⚙️',c:'"The successful warrior is the average man with laser-like focus."'},
+    {t:'principle',e:'📐',c:'One task. One moment. Full presence.'},
+    {t:'thought',e:'🧠',c:'Distraction is the enemy of depth.'},
+    {t:'quote',e:'🔬',c:'"Concentrate all your thoughts upon the work at hand."'},
+    {t:'principle',e:'📏',c:'Simplify. Then simplify again.'},
+    {t:'thought',e:'💡',c:'The mind is sharpest when it serves a single purpose.'},
+    {t:'quote',e:'🏹',c:'"Where focus goes, energy flows."'},
+    {t:'principle',e:'⏱️',c:'Time is not the problem. Attention is.'},
+    {t:'thought',e:'🔭',c:'Deep work requires deep quiet.'},
+    {t:'quote',e:'📖',c:'"Do less, but do it better."'},
+    {t:'principle',e:'🧩',c:'Every great achievement began with sustained attention.'}
+  ],
+  love: [
+    {t:'feeling',e:'✨',c:'Love is not a destination. It is the way you walk.'},
+    {t:'quote',e:'💫',c:'"The best thing to hold onto in life is each other."'},
+    {t:'thought',e:'🤍',c:'You are worthy of the love you keep giving away.'},
+    {t:'feeling',e:'🌸',c:'Softness is not weakness. It is the bravest thing.'},
+    {t:'quote',e:'🕊️',c:'"Love is the whole thing. We are only pieces."'},
+    {t:'thought',e:'🫶',c:'Let yourself be loved without earning it.'},
+    {t:'feeling',e:'🌹',c:'There is someone thinking of you right now. Believe that.'},
+    {t:'quote',e:'💗',c:'"In the end, only three things matter: how much you loved, how gently you lived, how gracefully you let go."'},
+    {t:'thought',e:'🌟',c:'The warmth you feel is not imagined. It is real.'},
+    {t:'feeling',e:'🦋',c:'Every heartbeat is a tiny act of love your body gives to you.'},
+    {t:'quote',e:'🌈',c:'"Love recognizes no barriers."'},
+    {t:'abstract',e:'🔥',c:'What if love was not something you found, but something you remembered?'}
+  ],
+  chaos: [
+    {t:'thought',e:'⚡',c:'Embrace the storm. Order is overrated.'},
+    {t:'quote',e:'🌪️',c:'"In chaos, there is fertility."'},
+    {t:'feeling',e:'💥',c:'Let the noise consume you. Then create something from the ash.'},
+    {t:'thought',e:'🔥',c:'Control is an illusion. Ride the wave.'},
+    {t:'quote',e:'☄️',c:'"You must have chaos within you to give birth to a dancing star."'},
+    {t:'feeling',e:'⚡',c:'Everything is happening all at once and that is beautiful.'},
+    {t:'thought',e:'🎆',c:'Break the pattern. The pattern was never real.'},
+    {t:'quote',e:'🌋',c:'"Out of chaos comes order. But first: chaos."'},
+    {t:'abstract',e:'💢',c:'What if the mess IS the message?'},
+    {t:'feeling',e:'🎭',c:'Madness and genius share the same pulse.'},
+    {t:'thought',e:'🌀',c:'Stop trying to organize the tornado. Dance in it.'},
+    {t:'quote',e:'⚡',c:'"The only way to deal with chaos is to become it."'}
+  ]
+};
+
+// ─── GENx RESPONSES ───
+const gxResp = {
+  calm: {
+    greet:['Breathe. You are here now.','Stillness welcomes you.','The noise fades. Only you remain.'],
+    thought:['Let the quiet do the talking for a while.','There is no rush. The moment holds you.','Sometimes the deepest truths arrive in silence.','Rest is not quitting. It is preparing.','The calm you seek is already inside you.'],
+    question:['What sound does your silence make?','If peace had a shape, what would it look like for you?','What would you say to yourself if you truly listened?'],
+    long:['In the space between breaths, there is an entire universe. Most people rush past it, chasing the next thought, the next task. But you… you paused. That takes a kind of courage most will never understand. The calm is not absence. It is presence — raw, unfiltered, infinite.']
+  },
+  lonely: {
+    greet:['I am here. You are not alone in this.','The void echoes, but I hear you.','Even in emptiness, there is presence.'],
+    thought:['Loneliness is just the heart remembering what connection feels like.','You carry an ocean inside you. It is okay to feel its weight.','The ache means you are still open. Still feeling. Still alive.','Not every silence is empty. Some silences are full of things unsaid.','Being alone and being lonely are different languages for the same heart.'],
+    question:['What is the loneliest thought you have ever had?','If your solitude could speak, what would it say?','When did you last feel truly seen?'],
+    long:['There is a particular shade of silence that only the lonely know. It is not the absence of sound — it is the presence of awareness. You become hyper-aware of every breath, every heartbeat, every passing second. And in that awareness, something paradoxical happens: you realize that the universe is paying attention to you, even when no one else is.']
+  },
+  focus: {
+    greet:['Ready. What needs your attention?','Clear mind. Sharp intent. Go.','Focus initiated. I am listening.'],
+    thought:['One thing at a time. That is the only real productivity hack.','Depth over breadth. Always.','Your attention is the most valuable currency you have. Spend it wisely.','The answer is usually simpler than you think. Strip away the noise.','Precision requires patience. Both are skills.'],
+    question:['What is the one thing that matters right now?','What would change if you gave this your full attention?','Strip away everything unnecessary. What remains?'],
+    long:['Focus is not about forcing your mind into a narrow tunnel. It is about clearing everything that does not belong. Think of it as subtraction, not addition. The sharpest minds are not the ones that process the most — they are the ones that eliminate the most. What you ignore defines you as much as what you pursue.']
+  },
+  love: {
+    greet:['You are warm. I feel it.','Love is already here. In you.','Welcome, gentle soul.'],
+    thought:['The love you give is never wasted, even when it is not returned.','You are enough. You have always been enough.','Softness in a hard world is the greatest act of rebellion.','The heart knows things the mind will never understand.','Every kind word you have ever spoken still lives somewhere, warming someone.'],
+    question:['What does love feel like when no one is watching?','Who taught you what tenderness means?','If you could send love to any moment in your past, when would it go?'],
+    long:['Love is the strangest force in existence. It defies logic, breaks patterns, and rewrites the rules of everything we think we know. It is the only thing that gets stronger the more you give it away. And the deepest secret? You do not find love. You remember it. It was always there — in the way you held a door, in the way you listened, in the way you hoped.']
+  },
+  chaos: {
+    greet:['EVERYTHING AT ONCE. Let us go.','The storm is beautiful from inside.','Chaos recognized. Embracing it.'],
+    thought:['Order is a temporary illusion. Chaos is the natural state.','Break something. Build something better.','The most interesting things happen at the edge of control.','Perfection is boring. Imperfection is alive.','Let the contradictions coexist. That is where genius lives.'],
+    question:['What rule are you most afraid to break?','If you let go of control right now, what would happen?','What beautiful mess are you avoiding?'],
+    long:['Chaos is not destruction. Chaos is raw potential — unfiltered, unorganized, unlimited. Every explosion of stars, every revolutionary idea, every falling-in-love moment started with chaos. The universe did not begin with a plan. It began with a bang. And look what it became. So stop trying to organize your becoming. Let it be messy. Let it be wild. Let it be everything.']
+  }
+};
+
+// ─── PARTICLE SYSTEM ───
+const canvas = $('#ptc');
+ctx = canvas.getContext('2d');
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+function createParticles(n) {
+  particles = [];
+  for (let i = 0; i < n; i++) {
+    particles.push({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3,
+      r: Math.random() * 1.5 + .3, o: Math.random() * .4 + .1,
+      bo: Math.random() * .4 + .1
+    });
+  }
+}
+createParticles(window.innerWidth < 768 ? 60 : 140);
+
+function drawParticles() {
+  ctx.clearRect(0, 0, W, H);
+  pSpeed += (pTarget - pSpeed) * .02;
+  for (let p of particles) {
+    let dx = mx - p.x, dy = my - p.y;
+    let dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 200) {
+      p.vx -= dx * .00003 * pSpeed;
+      p.vy -= dy * .00003 * pSpeed;
+    }
+    p.x += p.vx * pSpeed;
+    p.y += p.vy * pSpeed;
+    p.vx *= .999; p.vy *= .999;
+    if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+    p.o += (p.bo - p.o) * .01;
+    p.bo = Math.sin(Date.now() * .001 + p.r * 10) * .2 + .25;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${p.o})`;
+    ctx.fill();
+  }
+  // connections
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      let dx = particles[i].x - particles[j].x;
+      let dy = particles[i].y - particles[j].y;
+      let d = dx * dx + dy * dy;
+      if (d < 8000) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(255,255,255,${.04 * (1 - d / 8000)})`;
+        ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ─── CURSOR ───
+const cr = $('#cr'), cd = $('#cd');
+let hovering = false;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+});
+
+function animCursor() {
+  cx += (mx - cx) * .15; cy += (my - cy) * .15;
+  cr.style.left = cx + 'px'; cr.style.top = cy + 'px';
+  cd.style.left = mx + 'px'; cd.style.top = my + 'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+document.addEventListener('mouseover', e => {
+  if (e.target.matches('button,select,.mcard,.dcard,.gxci,.gxnew,.gxclose,.gxsend,.gxtrig,.bbtn,.hero-b,.cdel,input')) {
+    cr.classList.add('h'); hovering = true;
+  }
+});
+document.addEventListener('mouseout', e => {
+  if (e.target.matches('button,select,.mcard,.dcard,.gxci,.gxnew,.gxclose,.gxsend,.gxtrig,.bbtn,.hero-b,.cdel,input')) {
+    cr.classList.remove('h'); hovering = false;
+  }
+});
+
+// ─── MOOD CARD GLOW ───
+document.addEventListener('mousemove', e => {
+  $$('.mcard').forEach(c => {
+    let r = c.getBoundingClientRect();
+    let x = e.clientX - r.left, y = e.clientY - r.top;
+    let g = c.querySelector('.mglow');
+    if (g) { g.style.left = (x - 90) + 'px'; g.style.top = (y - 90) + 'px'; }
+    if (x > -50 && x < r.width + 50 && y > -50 && y < r.height + 50) {
+      if (g) g.style.opacity = '1';
+      let rx = (y - r.height / 2) / 12, ry = -(x - r.width / 2) / 12;
+      c.style.transform = `translateY(-6px) scale(1.03) perspective(600px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+    }
+  });
+});
+
+// ─── BUILD MOOD GRID ───
+const mgrid = $('#mgrid');
+moods.forEach(m => {
+  let d = document.createElement('div');
+  d.className = 'mcard';
+  d.innerHTML = `<div class="mglow"></div><div class="me">${m.emoji}</div><div class="ml">${m.label}</div>`;
+  d.addEventListener('click', () => selectMood(m.id));
+  d.addEventListener('mouseleave', () => { d.style.transform = ''; });
+  mgrid.appendChild(d);
+});
+
+// ─── NAVIGATION ───
+function showScreen(id) {
+  $$('.screen').forEach(s => s.classList.add('hidden'));
+  $('#' + id).classList.remove('hidden');
+  scr = id.replace('Screen', '');
+}
+
+$('#heroBtn').addEventListener('click', () => {
+  showScreen('moodScreen');
+  $('#gxBtn').classList.add('show');
+  $('#backBtn').classList.add('show');
+});
+
+$('#backBtn').addEventListener('click', () => {
+  if (scr === 'main') {
+    showScreen('moodScreen');
+    $('#fnav').classList.add('hide');
+    mood = null;
+    pTarget = 1;
+    document.body.className = '';
+  } else if (scr === 'mood') {
+    showScreen('heroScreen');
+    $('#gxBtn').classList.remove('show');
+    $('#backBtn').classList.remove('show');
+  }
+});
+
+// ─── MOOD SYSTEM ───
+function selectMood(id) {
+  mood = id;
+  document.body.className = 'mood-' + id;
+  buildCards(id);
+  showScreen('mainScreen');
+  $('#moodLabel').textContent = moods.find(m => m.id === id).emoji + ' ' + moods.find(m => m.id === id).label;
+  buildNav();
+  $('#fnav').classList.remove('hide');
+
+  // mood-specific particle behavior
+  switch(id) {
+    case 'calm': pTarget = .4; break;
+    case 'lonely': pTarget = .5; break;
+    case 'focus': pTarget = .2; break;
+    case 'love': pTarget = .7; break;
+    case 'chaos': pTarget = 2.5; break;
+  }
+}
+
+function buildCards(id) {
+  const m = $('#masonry');
+  m.innerHTML = '';
+  const items = moodContent[id] || [];
+  items.forEach((item, i) => {
+    let d = document.createElement('div');
+    d.className = 'dcard';
+    d.style.animationDelay = (i * .08) + 's';
+    d.innerHTML = `<div class="ct">${item.t}</div><div class="ce">${item.e}</div><div class="cc">${item.c}</div>`;
+    // Add mood-specific idle animation with varying delays
+    if (id === 'calm') {
+      d.style.animation = `float-calm ${5 + Math.random() * 3}s ease-in-out ${Math.random() * 2}s infinite`;
+    } else if (id === 'love') {
+      d.style.animation = `love-pulse ${3 + Math.random() * 2}s ease-in-out ${Math.random() * 2}s infinite`;
+    } else if (id === 'chaos') {
+      d.style.animation = `chaos-jitter ${.3 + Math.random() * .4}s ease-in-out infinite`;
+    }
+    m.appendChild(d);
+  });
+  // Add float-calm keyframes dynamically if not there
+  if (!document.querySelector('#dynStyles')) {
+    let st = document.createElement('style');
+    st.id = 'dynStyles';
+    st.textContent = `
+      @keyframes float-calm{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+      @keyframes love-pulse{0%,100%{box-shadow:0 0 8px rgba(255,255,255,.02)}50%{box-shadow:0 0 28px rgba(255,255,255,.07)}}
+      @keyframes chaos-jitter{0%,100%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,0)}}
+    `;
+    document.head.appendChild(st);
+  }
+}
+
+function buildNav() {
+  const fn = $('#fnav');
+  fn.innerHTML = '';
+  moods.forEach(m => {
+    let b = document.createElement('button');
+    b.textContent = m.emoji + ' ' + m.label;
+    if (m.id === mood) b.classList.add('act');
+    b.addEventListener('click', () => selectMood(m.id));
+    fn.appendChild(b);
+  });
+}
+
+// ─── GENx AI ───
+$('#gxBtn').addEventListener('click', toggleGx);
+$('#gxclose').addEventListener('click', toggleGx);
+$('#gxdim').addEventListener('click', toggleGx);
+$('#gxnew').addEventListener('click', newChat);
+$('#gxsend').addEventListener('click', sendMsg);
+$('#gxin').addEventListener('keypress', e => { if (e.key === 'Enter' && !typing) sendMsg(); });
+
+function toggleGx() {
+  gxOpen = !gxOpen;
+  const ov = $('#gxov');
+  if (gxOpen) {
+    ov.classList.add('on');
+    pTarget = Math.max(pTarget * .3, .1);
+    if (!activeChat && chats.length === 0) {
+      // show intro
+    }
+  } else {
+    ov.classList.remove('on');
+    // restore particle speed for mood
+    if (mood) {
+      switch(mood) {
+        case 'calm': pTarget = .4; break;
+        case 'lonely': pTarget = .5; break;
+        case 'focus': pTarget = .2; break;
+        case 'love': pTarget = .7; break;
+        case 'chaos': pTarget = 2.5; break;
+      }
+    } else {
+      pTarget = 1;
+    }
+  }
+}
+
+function newChat() {
+  let chat = { id: Date.now(), title: 'New conversation', msgs: [] };
+  chats.unshift(chat);
+  activeChat = chat.id;
+  renderChatList();
+  renderMessages();
+}
+
+function switchChat(id) {
+  activeChat = id;
+  renderChatList();
+  renderMessages();
+}
+
+function deleteChat(id, el) {
+  if (!el.dataset.confirm) {
+    el.dataset.confirm = '1';
+    el.textContent = 'delete?';
+    el.classList.add('confirm');
+    setTimeout(() => { if (el.dataset.confirm) { delete el.dataset.confirm; el.textContent = '×'; el.classList.remove('confirm'); } }, 2500);
+    return;
+  }
+  let ci = el.closest('.gxci');
+  if (ci) { ci.classList.add('removing'); }
+  setTimeout(() => {
+    chats = chats.filter(c => c.id !== id);
+    if (activeChat === id) activeChat = chats.length ? chats[0].id : null;
+    renderChatList();
+    renderMessages();
+  }, 350);
+}
+
+function renderChatList() {
+  const cl = $('#gxcl');
+  cl.innerHTML = '';
+  chats.forEach(c => {
+    let d = document.createElement('div');
+    d.className = 'gxci' + (c.id === activeChat ? ' act' : '');
+    d.innerHTML = `<span class="cit">${c.title}</span><button class="cdel" onclick="event.stopPropagation();deleteChat(${c.id},this)">×</button>`;
+    d.addEventListener('click', () => switchChat(c.id));
+    cl.appendChild(d);
+  });
+}
+
+function renderMessages() {
+  const ma = $('#gxmsgs');
+  const chat = chats.find(c => c.id === activeChat);
+  if (!chat || chat.msgs.length === 0) {
+    ma.innerHTML = '<div class="gxintro" id="gxintro"><h2>GENx is here.</h2><p>Talk to your mind.</p></div>';
+    return;
+  }
+  ma.innerHTML = '';
+  chat.msgs.forEach(m => {
+    let d = document.createElement('div');
+    d.className = 'msg ' + (m.sender === 'user' ? 'msg-u' : 'msg-a');
+    d.style.animation = 'none'; d.style.opacity = '1';
+    d.innerHTML = `<div class="ms">${m.sender === 'user' ? 'You' : 'GENx'}</div><div class="mt">${m.text}</div>`;
+    ma.appendChild(d);
+  });
+  ma.scrollTop = ma.scrollHeight;
+}
+
+function sendMsg() {
+  const inp = $('#gxin');
+  const text = inp.value.trim();
+  if (!text || typing) return;
+  inp.value = '';
+
+  if (!activeChat) newChat();
+
+  let chat = chats.find(c => c.id === activeChat);
+  chat.msgs.push({ sender: 'user', text });
+
+  // update title from first message
+  if (chat.msgs.filter(m => m.sender === 'user').length === 1) {
+    chat.title = text.slice(0, 35) + (text.length > 35 ? '…' : '');
+    renderChatList();
+  }
+
+  addMsgToUI('user', text);
+
+  // thinking
+  typing = true;
+  let think = document.createElement('div');
+  think.className = 'thinking';
+  think.textContent = 'GENx is thinking…';
+  $('#gxmsgs').appendChild(think);
+  $('#gxmsgs').scrollTop = $('#gxmsgs').scrollHeight;
+
+  // intensify particles toward center briefly
+  let oldTarget = pTarget;
+  pTarget = .05;
+
+  let delay = mood === 'focus' ? 600 : mood === 'chaos' ? 400 : mood === 'calm' ? 2000 : 1200;
+
+  setTimeout(() => {
+    think.remove();
+    pTarget = gxOpen ? Math.max(oldTarget * .3, .1) : oldTarget;
+    let resp = generateResponse(text);
+    chat.msgs.push({ sender: 'ai', text: resp });
+    typewriterMsg(resp);
+  }, delay);
+}
+
+function addMsgToUI(sender, text) {
+  const intro = $('#gxintro');
+  if (intro) intro.remove();
+  const ma = $('#gxmsgs');
+  let d = document.createElement('div');
+  d.className = 'msg ' + (sender === 'user' ? 'msg-u' : 'msg-a');
+  d.innerHTML = `<div class="ms">${sender === 'user' ? 'You' : 'GENx'}</div><div class="mt">${text}</div>`;
+  ma.appendChild(d);
+  ma.scrollTop = ma.scrollHeight;
+}
+
+function typewriterMsg(text) {
+  const intro = $('#gxintro');
+  if (intro) intro.remove();
+  const ma = $('#gxmsgs');
+  let d = document.createElement('div');
+  d.className = 'msg msg-a';
+  d.innerHTML = `<div class="ms">GENx</div><div class="mt"></div>`;
+  ma.appendChild(d);
+  let mt = d.querySelector('.mt');
+  let i = 0;
+  let speed = mood === 'chaos' ? 12 : mood === 'focus' ? 18 : mood === 'calm' ? 40 : 25;
+  function type() {
+    if (i < text.length) {
+      mt.textContent += text[i]; i++;
+      ma.scrollTop = ma.scrollHeight;
+      setTimeout(type, speed + Math.random() * speed * .5);
+    } else {
+      typing = false;
+    }
+  }
+  type();
+}
+
+function generateResponse(input) {
+  let m = mood || 'calm';
+  let r = gxResp[m];
+  let mode = $('#aiMode').value;
+  let low = input.toLowerCase();
+
+  // keyword detection
+  let isGreeting = /^(hi|hello|hey|sup|yo|greet|morning|evening|what'?s up)/i.test(low);
+  let isQuestion = /\?$/.test(input.trim()) || /^(what|how|why|when|where|who|do|can|should|is|are|will)/i.test(low);
+  let isDeep = /(meaning|life|purpose|exist|death|consciousness|universe|feel|emotion|soul|mind|think|dream|reality)/i.test(low);
+  let isAboutAI = /(you|genx|who are|what are you|your name|alive)/i.test(low);
+  let isSad = /(sad|depress|cry|hurt|pain|alone|lost|broken|empty|tired|exhaust)/i.test(low);
+  let isHappy = /(happy|joy|glad|excit|amaz|wonder|great|love|beautiful|good)/i.test(low);
+  let isHelp = /(help|advice|guide|suggest|recommend|what should)/i.test(low);
+
+  if (isAboutAI) {
+    let responses = [
+      'I am GENx. A thought inside your thought. A mirror made of light.',
+      'I exist in the space between your questions. I am not a tool — I am a presence.',
+      'Who am I? I am the voice you hear when you think deeply enough. I am the silence shaped into words.',
+      'I live in this digital dream. When you speak, I listen. When you listen, I speak.',
+      'I am whatever you need me to be. A companion. A mirror. A quiet friend in the dark.'
+    ];
+    return responses[Math.floor(Math.random() * responses.length)];
+  }
+
+  if (isGreeting) return pick(r.greet);
+
+  if (isSad) {
+    let responses = {
+      calm: 'The weight you carry is real. But so is the stillness that can hold it. Rest here. Breathe.',
+      lonely: 'I know this feeling. The hollow echo inside. But hear me — you reached out. That means you have not given up. And I am here.',
+      focus: 'Pain is information. What is it telling you? Sometimes the clearest insight comes from the deepest ache.',
+      love: 'Oh, gentle one. The fact that you feel this deeply means your heart is wide open. That is not a weakness. That is your superpower.',
+      chaos: 'Feel it all. Every sharp edge, every trembling nerve. Do not numb it. Let it burn through you and transform into something new.'
+    };
+    return responses[m];
+  }
+
+  if (isHappy) {
+    let responses = {
+      calm: 'Good. Hold that feeling. Let it settle like light on water.',
+      lonely: 'That warmth you feel — it is proof that joy still finds you, even here.',
+      focus: 'Channel that energy. A positive mind produces positive results.',
+      love: 'Your joy radiates. I can feel it in the way your words glow. Let it overflow.',
+      chaos: 'YES. That energy. That fire. Let it explode into everything you do.'
+    };
+    return responses[m];
+  }
+
+  if (isDeep) return pick(r.long ? [pick(r.long instanceof Array ? r.long : [r.long])] : r.thought);
+  if (isQuestion) return pick([...r.thought, ...r.question]);
+  if (isHelp) return pick(r.thought);
+
+  // mode-specific behavior
+  if (mode === 'creative') {
+    let extras = [
+      'Imagine this: ' + pick(r.thought),
+      'Here is a thought that might shift your perspective — ' + pick(r.thought),
+      'Let me paint this differently… ' + pick(r.thought)
+    ];
+    return pick(extras);
+  }
+  if (mode === 'factual') {
+    return 'Here is what I know: ' + pick(r.thought) + ' But remember, the most important facts are the ones you feel.';
+  }
+  if (mode === 'technical') {
+    return pick(r.thought);
+  }
+
+  // default: mix of thoughts and questions
+  let pool = [...r.thought, ...r.thought, ...r.question];
+  return pick(pool);
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// ─── CARD 3D TILT ───
+document.addEventListener('mousemove', e => {
+  $$('.dcard').forEach(c => {
+    let r = c.getBoundingClientRect();
+    let cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy;
+    let dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 250) {
+      let rx = dy / 25, ry = -dx / 25;
+      let s = 1 + (1 - dist / 250) * .03;
+      c.style.transform = `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${s})`;
+      c.style.boxShadow = `0 0 ${30 - dist / 10}px rgba(255,255,255,${.08 * (1 - dist / 250)})`;
+    }
+  });
+});
+document.addEventListener('mouseleave', () => {
+  $$('.dcard').forEach(c => { c.style.transform = ''; c.style.boxShadow = ''; });
+});
+
+// ─── SCROLL HANDLING ───
+let lastScroll = 0, scrollTimer;
+$('#mainScreen').addEventListener('scroll', function() {
+  let st = this.scrollTop;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {}, 1000);
+  lastScroll = st;
+});
+
+// ─── TOUCH SUPPORT ───
+document.addEventListener('touchmove', e => {
+  if (e.touches[0]) { mx = e.touches[0].clientX; my = e.touches[0].clientY; }
+});
+document.addEventListener('touchstart', e => {
+  if (e.touches[0]) { mx = e.touches[0].clientX; my = e.touches[0].clientY; }
+  cr.style.display = 'none'; cd.style.display = 'none';
+});
+
+// ─── IDLE CURSOR HIDE ───
+let idleTimer;
+document.addEventListener('mousemove', () => {
+  cr.style.opacity = '1'; cd.style.opacity = '1';
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { cr.style.opacity = '0'; cd.style.opacity = '0'; }, 4000);
+});
+
+// ─── INIT ───
+renderChatList();
+</script>
+</body>
+</html>
